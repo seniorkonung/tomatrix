@@ -4,6 +4,20 @@ export function startOfDay(now: Date) {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate())
 }
 
+// Сутки начинаются в 3 часа ночи: помидоры после полуночи — ещё прошедший день, а не новый
+export const DAY_START_HOUR = 3
+
+// Дата, к которой относится момент: полночь этой даты; до 3 ночи — ещё предыдущая
+export function dayOf(moment: Date) {
+  const day = startOfDay(moment)
+  return moment.getHours() < DAY_START_HOUR ? new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1) : day
+}
+
+// Момент, когда начинаются сутки даты
+export function dayStartAt(day: Date) {
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), DAY_START_HOUR)
+}
+
 // Неделя начинается с понедельника
 export function startOfWeek(now: Date) {
   const day = startOfDay(now)
@@ -16,23 +30,24 @@ export function periodStart(period: 'day' | 'week', now: Date) {
   return (period === 'day' ? startOfDay(now) : startOfWeek(now)).getTime()
 }
 
-// Календарный период со сдвигом от текущего: [start, end)
+// Календарный период со сдвигом от текущего: [start, end). Границы — в начале суток, в 3 часа ночи
 export function periodOf(unit: Unit, offset: number, now: Date) {
-  const y = now.getFullYear()
-  const m = now.getMonth()
-  const d = now.getDate()
+  const today = dayOf(now)
+  const y = today.getFullYear()
+  const m = today.getMonth()
+  const d = today.getDate()
+  const range = (from: Date, to: Date) => ({ start: dayStartAt(from), end: dayStartAt(to) })
   switch (unit) {
     case 'day':
-      return { start: new Date(y, m, d + offset), end: new Date(y, m, d + offset + 1) }
+      return range(new Date(y, m, d + offset), new Date(y, m, d + offset + 1))
     case 'week': {
-      const start = startOfWeek(now)
-      start.setDate(start.getDate() + offset * 7)
-      return { start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7) }
+      const monday = startOfWeek(today)
+      return range(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + offset * 7), new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + offset * 7 + 7))
     }
     case 'month':
-      return { start: new Date(y, m + offset, 1), end: new Date(y, m + offset + 1, 1) }
+      return range(new Date(y, m + offset, 1), new Date(y, m + offset + 1, 1))
     case 'year':
-      return { start: new Date(y + offset, 0, 1), end: new Date(y + offset + 1, 0, 1) }
+      return range(new Date(y + offset, 0, 1), new Date(y + offset + 1, 0, 1))
   }
 }
 

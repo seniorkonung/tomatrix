@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { compact, layoutCounts, type Slots } from './flows'
-import { periodStart } from './periods'
+import { dayOf, dayStartAt, periodStart } from './periods'
 
 export type ProjectStatus = 'active' | 'archived'
 
@@ -218,11 +218,12 @@ export async function deleteCategory(categoryId: string) {
   })
 }
 
-// Поток в выбранный день получает нынешнее время суток этого дня.
+// Поток в выбранный день (дата полночью) получает нынешнее время суток этого дня.
 // Проекты из архива, которым он посвящён, возвращаются из него
 export async function addFlow(length: number, slots: Slots, projects: Project[], day: Date) {
   const now = new Date()
-  const createdAt = day.getTime() + now.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  // Сколько прошло с начала нынешних суток — столько же от начала выбранных: сегодня это просто «сейчас»
+  const createdAt = dayStartAt(day).getTime() + now.getTime() - dayStartAt(dayOf(now)).getTime()
   await db.transaction('rw', db.flows, db.projects, db.categories, async () => {
     await db.flows.add({ id: crypto.randomUUID(), createdAt, length, slots })
     for (const p of projects) if (p.status === 'archived') await restoreProject(p)

@@ -4,7 +4,7 @@ import { AddSheet } from './AddSheet'
 import { ErrorToast } from './ErrorToast'
 import { addFlow, db, removeFromFlow, type Flow } from './db'
 import { formatMinutes, POMODORO_MINUTES } from './format'
-import { periodLabel, periodOf, startOfDay, type Unit } from './periods'
+import { dayOf, periodLabel, periodOf, type Unit } from './periods'
 import { pluralRu } from './plural'
 import { allSlots, cellsOf, coverage, type Cell } from './flows'
 import { ProjectCard } from './ProjectCard'
@@ -15,7 +15,7 @@ import { useSwipe } from './useSwipe'
 const unitLabels: Record<Unit, string> = { day: 'День', week: 'Неделя', month: 'Месяц', year: 'Год' }
 const unitTotals: Record<Unit, string> = { day: 'за день', week: 'за неделю', month: 'за месяц', year: 'за год' }
 
-// Текущее время раз в минуту: в полночь текущий период сменяется без перезагрузки
+// Текущее время раз в минуту: в 3 часа ночи текущий период сменяется без перезагрузки
 function useNow() {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -81,7 +81,7 @@ export default function App() {
     .sort((a, b) => b.cells.length - a.cells.length || a.project.name.localeCompare(b.project.name, 'ru'))
 
   // Клетка «+» в карточке кладёт помидор туда, где на него смотрят: в показанный день, а в других режимах — в сегодня
-  const addDay = unit === 'day' ? start : startOfDay(now)
+  const addDay = unit === 'day' ? dayOf(start) : dayOf(now)
 
 
   const tabClass = (active: boolean) => `shrink-0 rounded-full px-3 py-1.5 text-sm ${active ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-700'}`
@@ -184,7 +184,7 @@ export default function App() {
         </button>
       </div>
 
-      {adding && <AddSheet today={startOfDay(now)} onClose={() => setAdding(false)} />}
+      {adding && <AddSheet today={dayOf(now)} onClose={() => setAdding(false)} />}
       {editingId && <ProjectEditor projectId={editingId} onClose={() => setEditingId(null)} />}
       <ErrorToast />
     </>
