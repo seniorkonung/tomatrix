@@ -69,9 +69,9 @@ export function FlowSheet({
               const color = projectColors[project.color % projectColors.length].dot
               return (
                 <li key={project.id}>
-                  <div className="mb-1.5 flex items-center justify-between">
+                  <div className="mb-1.5 flex items-start justify-between gap-3">
                     <ProjectChip project={project} />
-                    <span className="text-sm text-stone-500 tabular-nums">{list.length}</span>
+                    <span className="shrink-0 pt-1 text-sm text-stone-500 tabular-nums">{list.length}</span>
                   </div>
                   <div className="grid grid-cols-10 gap-1">
                     {cover.map((c, i) => {

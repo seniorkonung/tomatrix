@@ -39,13 +39,14 @@ export function ProjectCard({
 
   return (
     <li className="rounded-2xl bg-white px-4 py-3 shadow-sm">
-      <div className="flex items-center gap-2">
+      {/* Длинное название занимает несколько строк, число и доля остаются вровень с первой */}
+      <div className="flex items-start gap-2">
         <span className="min-w-0 flex-1">
           <ProjectChip project={project} onClick={onEdit} />
           {project.status === 'archived' && <span className="ml-2 text-xs text-stone-400">в архиве</span>}
         </span>
-        <span className="shrink-0 font-medium tabular-nums">{count}</span>
-        <span className="w-10 shrink-0 text-right text-sm text-stone-500 tabular-nums">{percent(count, total)}</span>
+        <span className="shrink-0 pt-0.5 font-medium tabular-nums">{count}</span>
+        <span className="w-10 shrink-0 pt-0.5 text-right text-sm leading-6 text-stone-500 tabular-nums">{percent(count, total)}</span>
       </div>
       <div className="mt-2 h-1 rounded-full bg-stone-100">
         <div className="h-full rounded-full bg-tomato" style={{ width: `${(count / total) * 100}%` }} />
