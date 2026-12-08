@@ -30,10 +30,18 @@ type FormProps = {
   onClose: () => void
 }
 
+// Пустое поле или не положительное число — цели нет
+function toGoal(value: string) {
+  const n = Math.floor(Number(value))
+  return n > 0 ? n : null
+}
+
 function Form({ project, categories, count, own, onClose }: FormProps) {
   const [name, setName] = useState(project.name)
   const [color, setColor] = useState(project.color)
   const [categoryId, setCategoryId] = useState(project.categoryId ?? '')
+  const [dayGoal, setDayGoal] = useState(project.dayGoal ? String(project.dayGoal) : '')
+  const [weekGoal, setWeekGoal] = useState(project.weekGoal ? String(project.weekGoal) : '')
   const active = project.status === 'active'
 
   async function remove() {
@@ -49,7 +57,13 @@ function Form({ project, categories, count, own, onClose }: FormProps) {
   }
 
   async function save() {
-    await db.projects.update(project.id, { name: name.trim(), color, ...(active ? { categoryId: categoryId || null } : {}) })
+    await db.projects.update(project.id, {
+      name: name.trim(),
+      color,
+      dayGoal: toGoal(dayGoal),
+      weekGoal: toGoal(weekGoal),
+      ...(active ? { categoryId: categoryId || null } : {}),
+    })
     onClose()
   }
 
@@ -98,6 +112,25 @@ function Form({ project, categories, count, own, onClose }: FormProps) {
         ) : (
           <p className="mb-4 px-1 text-stone-700">{project.frozenCategoryName ? `Была «${project.frozenCategoryName}»` : 'Без категории'}</p>
         )}
+
+        <label className="mb-1 block text-xs text-stone-500">Цель, помидоров не меньше</label>
+        <div className="mb-4 flex gap-2">
+          {[
+            { label: 'в день', value: dayGoal, set: setDayGoal },
+            { label: 'в неделю', value: weekGoal, set: setWeekGoal },
+          ].map((g) => (
+            <label key={g.label} className="flex flex-1 items-center gap-2 rounded-2xl bg-stone-100 px-3 py-2">
+              <input
+                value={g.value}
+                onChange={(e) => g.set(e.target.value.replace(/\D/g, ''))}
+                inputMode="numeric"
+                placeholder="нет"
+                className="w-0 flex-1 bg-transparent tabular-nums outline-none"
+              />
+              <span className="text-sm text-stone-500">{g.label}</span>
+            </label>
+          ))}
+        </div>
 
         <div className="rounded-2xl bg-stone-50 p-4 text-sm">
           <div className="mb-3 flex items-center justify-between">

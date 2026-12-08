@@ -2,9 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { AddSheet } from './AddSheet'
 import { ErrorToast } from './ErrorToast'
-import { addFlow, db, removeFromFlow, type Flow } from './db'
+import { addFlow, db, removeFromFlow, type Flow, type Project } from './db'
 import { formatMinutes, POMODORO_MINUTES } from './format'
-import { dayOf, periodLabel, periodOf, type Unit } from './periods'
+import { dayOf, periodLabel, periodOf, weekOf, type Unit } from './periods'
 import { pluralRu } from './plural'
 import { allSlots, cellsOf, coverage, type Cell } from './flows'
 import { ProjectCard } from './ProjectCard'
@@ -41,6 +41,12 @@ export default function App() {
     () => db.flows.where('createdAt').between(start.getTime(), end.getTime(), true, false).sortBy('createdAt'),
     [start.getTime(), end.getTime()],
   )
+  // Неделя показанного дня — для прогресса к целям на неделю, когда показан день
+  const week = weekOf(dayOf(start))
+  const weekFlows = useLiveQuery(
+    () => db.flows.where('createdAt').between(week.start.getTime(), week.end.getTime(), true, false).toArray(),
+    [week.start.getTime(), week.end.getTime()],
+  )
   const projects = useLiveQuery(() => db.projects.toArray())
   const tabs = useProjectTabs()
   const savedCategories = useLiveQuery(async () => {
@@ -52,7 +58,7 @@ export default function App() {
   const [editingId, setEditingId] = useState<string | null>(null)
 
   // Корень рисуется и до загрузки данных: к нему с первой отрисовки привязан свайп
-  if (!flows || !projects || !tabs || !savedCategories) return <div ref={root} className="min-h-dvh" />
+  if (!flows || !weekFlows || !projects || !tabs || !savedCategories) return <div ref={root} className="min-h-dvh" />
 
   // Категории в порядке вкладок выбора проектов; выбранные, но уже удалённые, не считаются
   const categories = tabs.flatMap((t) => (t.kind === 'category' ? [t.category] : []))
@@ -68,16 +74,20 @@ export default function App() {
     (sum, f) => sum + coverage(Object.fromEntries(Object.entries(f.slots).filter(([id]) => shownIds.has(id))), f.length).filter((c) => c > 0).length,
     0,
   )
-  // Были ли помидоры за период вообще: от этого зависят вкладки категорий и пустой экран, а не от выбора категорий
-  const hasFlows = flows.length > 0
   const byProject = new Map<string, Cell<Flow>[]>()
   for (const f of flows) for (const id of Object.keys(f.slots)) byProject.set(id, [...(byProject.get(id) ?? []), ...cellsOf(f, id)])
-  const rows = projects
+  const weekCounts = new Map<string, number>()
+  for (const f of weekFlows) for (const [id, list] of Object.entries(f.slots)) weekCounts.set(id, (weekCounts.get(id) ?? 0) + list.length)
+
+  // Цели — у дня и недели; в режиме «День» видна и цель недели
+  const goalOf = (p: Project) => (unit === 'day' ? p.dayGoal : unit === 'week' ? p.weekGoal : null)
+  const weekGoalOf = (p: Project) => (unit === 'day' && p.weekGoal ? { count: weekCounts.get(p.id) ?? 0, goal: p.weekGoal } : null)
+  // Проекты с помидорами за период и активные с целью: у них видно, сколько осталось, даже без помидоров.
+  // От них зависят вкладки категорий и пустой экран, а не от выбора категорий
+  const listed = projects.filter((p) => byProject.has(p.id) || (p.status === 'active' && (goalOf(p) || weekGoalOf(p))))
+  const rows = listed
     .filter((project) => shownIds.has(project.id))
-    .flatMap((project) => {
-      const own = byProject.get(project.id)
-      return own ? [{ project, cells: own }] : []
-    })
+    .map((project) => ({ project, cells: byProject.get(project.id) ?? [] }))
     .sort((a, b) => b.cells.length - a.cells.length || a.project.name.localeCompare(b.project.name, 'ru'))
 
   // Клетка «+» в карточке кладёт помидор туда, где на него смотрят: в показанный день, а в других режимах — в сегодня
@@ -135,7 +145,7 @@ export default function App() {
           </span>
         </div>
 
-        {hasFlows && categories.length > 0 && (
+        {listed.length > 0 && categories.length > 0 && (
           <div className="mt-4 -mb-1 flex gap-1.5 overflow-x-auto">
             <button type="button" className={tabClass(chosen.length === 0)} onClick={() => db.settings.put({ id: 'statsCategories', value: [] })}>
               Все проекты
@@ -151,7 +161,7 @@ export default function App() {
           </div>
         )}
 
-        {!hasFlows ? (
+        {listed.length === 0 ? (
           <p className="px-1 py-8 text-center text-stone-400">
             {projects.length === 0 ? 'Нажмите +, чтобы добавить первые помидоры и проекты, которым они посвящены' : 'Помидоров за этот период нет'}
           </p>
@@ -163,6 +173,8 @@ export default function App() {
                 project={project}
                 cells={cells}
                 total={total}
+                goal={goalOf(project)}
+                week={weekGoalOf(project)}
                 onEdit={() => setEditingId(project.id)}
                 onAdd={() => void addFlow(1, allSlots([project.id], 1), [project], addDay)}
                 onRemove={(cell) => void removeFromFlow(cell.flow.id, project.id, cell.slot)}

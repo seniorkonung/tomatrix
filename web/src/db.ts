@@ -17,6 +17,9 @@ export type Project = {
   // Название категории на момент ухода в архив: проект в архиве её замораживает
   frozenCategoryName: string | null
   archivedAt: number | null
+  // Цели «не меньше» в помидорах проекта; null — цели нет
+  dayGoal: number | null
+  weekGoal: number | null
 }
 
 // Группа активных проектов, как папка в Телеграме; во вкладках выбора проектов
@@ -165,6 +168,16 @@ db.version(7)
     })
   })
 
+// У проекта появились цели на день и неделю
+db.version(8)
+  .stores({})
+  .upgrade(async (tx) => {
+    await tx.table('projects').toCollection().modify((project) => {
+      project.dayGoal = null
+      project.weekGoal = null
+    })
+  })
+
 // Новый проект получает цвет, который реже всего встречается у активных проектов, — соседние не сливаются
 export async function createProject(name: string, categoryId: string | null) {
   const active = await db.projects.where('status').equals('active').toArray()
@@ -178,6 +191,8 @@ export async function createProject(name: string, categoryId: string | null) {
     categoryId,
     frozenCategoryName: null,
     archivedAt: null,
+    dayGoal: null,
+    weekGoal: null,
   }
   await db.projects.add(project)
   return project
