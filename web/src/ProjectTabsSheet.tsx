@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { saveProjectTabs, tabKey, type ProjectTab } from './projectTabs'
+import { Sheet } from './Sheet'
 
 const fixedNames = { all: 'Все', archived: 'Архив' }
 
@@ -54,62 +55,57 @@ export function ProjectTabsSheet({ tabs, onClose }: { tabs: ProjectTab[]; onClos
   const actionClass = 'rounded-lg px-2 py-1.5 text-sm text-stone-600 disabled:opacity-30'
 
   return (
-    <div className="fixed inset-0 z-20 mx-auto flex max-w-xl flex-col justify-end bg-black/30" onClick={onClose}>
-      <div
-        className="flex max-h-[85dvh] flex-col rounded-t-3xl bg-white pb-[max(1rem,env(safe-area-inset-bottom))]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between px-5 pt-4 pb-2">
-          <button type="button" className="text-sm text-stone-500" onClick={onClose}>
-            Отмена
-          </button>
-          <h2 className="font-semibold">Вкладки</h2>
-          <button type="button" className="text-sm font-medium text-tomato" onClick={() => void save()}>
-            Сохранить
-          </button>
-        </div>
-
-        <ul className="flex flex-col gap-1 overflow-y-auto px-3">
-          {draft.map((tab, index) => (
-            <li key={tabKey(tab)} className="flex items-center gap-1 rounded-2xl bg-stone-50 py-1 pr-1 pl-3">
-              {tab.kind === 'category' ? (
-                <input
-                  value={tab.category.name}
-                  placeholder="Название категории"
-                  ref={tab.category.id === newId ? newInput : undefined}
-                  autoFocus={tab.category.id === newId}
-                  onChange={(e) => rename(tab.category.id, e.target.value)}
-                  className="min-w-0 flex-1 bg-transparent py-1.5 outline-none"
-                />
-              ) : (
-                <span className="flex-1 py-1.5 text-stone-500">{fixedNames[tab.kind]}</span>
-              )}
-              <button type="button" aria-label="Выше" className={actionClass} disabled={index === 0} onClick={() => move(index, -1)}>
-                ↑
-              </button>
-              <button type="button" aria-label="Ниже" className={actionClass} disabled={index === draft.length - 1} onClick={() => move(index, 1)}>
-                ↓
-              </button>
-              {tab.kind === 'category' ? (
-                <button type="button" aria-label="Удалить категорию" className="rounded-lg px-2 py-1.5 text-sm text-red-600" onClick={() => remove(tab.category.id)}>
-                  ✕
-                </button>
-              ) : (
-                // Место кнопки удаления, чтобы стрелки стояли ровным столбцом
-                <span className="w-7" />
-              )}
-            </li>
-          ))}
-        </ul>
-
-        {deletedIds.length > 0 && <p className="px-6 pt-2 text-xs text-stone-400">Проекты удалённых категорий останутся без категории</p>}
-
-        <div className="px-3 pt-2">
-          <button type="button" className="w-full rounded-2xl border border-dashed border-stone-300 py-2.5 text-sm text-stone-700" onClick={add}>
-            Новая категория
-          </button>
-        </div>
+    <Sheet onClose={onClose} className="max-h-[85dvh]">
+      <div className="flex items-center justify-between px-5 pt-4 pb-2">
+        <button type="button" className="text-sm text-stone-500" onClick={onClose}>
+          Отмена
+        </button>
+        <h2 className="font-semibold">Вкладки</h2>
+        <button type="button" className="text-sm font-medium text-tomato" onClick={() => void save()}>
+          Сохранить
+        </button>
       </div>
-    </div>
+
+      <ul className="flex flex-col gap-1 overflow-y-auto px-3">
+        {draft.map((tab, index) => (
+          <li key={tabKey(tab)} className="flex items-center gap-1 rounded-2xl bg-stone-50 py-1 pr-1 pl-3">
+            {tab.kind === 'category' ? (
+              <input
+                value={tab.category.name}
+                placeholder="Название категории"
+                ref={tab.category.id === newId ? newInput : undefined}
+                autoFocus={tab.category.id === newId}
+                onChange={(e) => rename(tab.category.id, e.target.value)}
+                className="min-w-0 flex-1 bg-transparent py-1.5 outline-none"
+              />
+            ) : (
+              <span className="flex-1 py-1.5 text-stone-500">{fixedNames[tab.kind]}</span>
+            )}
+            <button type="button" aria-label="Выше" className={actionClass} disabled={index === 0} onClick={() => move(index, -1)}>
+              ↑
+            </button>
+            <button type="button" aria-label="Ниже" className={actionClass} disabled={index === draft.length - 1} onClick={() => move(index, 1)}>
+              ↓
+            </button>
+            {tab.kind === 'category' ? (
+              <button type="button" aria-label="Удалить категорию" className="rounded-lg px-2 py-1.5 text-sm text-red-600" onClick={() => remove(tab.category.id)}>
+                ✕
+              </button>
+            ) : (
+              // Место кнопки удаления, чтобы стрелки стояли ровным столбцом
+              <span className="w-7" />
+            )}
+          </li>
+        ))}
+      </ul>
+
+      {deletedIds.length > 0 && <p className="px-6 pt-2 text-xs text-stone-400">Проекты удалённых категорий останутся без категории</p>}
+
+      <div className="px-3 pt-2">
+        <button type="button" className="w-full rounded-2xl border border-dashed border-stone-300 py-2.5 text-sm text-stone-700" onClick={add}>
+          Новая категория
+        </button>
+      </div>
+    </Sheet>
   )
 }

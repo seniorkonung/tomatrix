@@ -4,6 +4,18 @@ export function startOfDay(now: Date) {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate())
 }
 
+export const addDays = (day: Date, days: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate() + days)
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+// Дата как ГГГГ-ММ-ДД: значение поля выбора даты и ключ ночи сна
+export const isoDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+
+export function parseIsoDay(value: string) {
+  const [y, m, d] = value.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
 // Сутки начинаются в 3 часа ночи: помидоры после полуночи — ещё прошедший день, а не новый
 export const DAY_START_HOUR = 3
 
@@ -25,6 +37,12 @@ export function startOfWeek(now: Date) {
   return day
 }
 
+// Неделя, в которую попадает дата: [start, end) с границами в начале суток
+export function weekOf(day: Date) {
+  const monday = startOfWeek(day)
+  return { start: dayStartAt(monday), end: dayStartAt(addDays(monday, 7)) }
+}
+
 // Начало периода для миграции версии 2, когда у занятий были цели на день или неделю
 export function periodStart(period: 'day' | 'week', now: Date) {
   return (period === 'day' ? startOfDay(now) : startOfWeek(now)).getTime()
@@ -40,10 +58,8 @@ export function periodOf(unit: Unit, offset: number, now: Date) {
   switch (unit) {
     case 'day':
       return range(new Date(y, m, d + offset), new Date(y, m, d + offset + 1))
-    case 'week': {
-      const monday = startOfWeek(today)
-      return range(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + offset * 7), new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + offset * 7 + 7))
-    }
+    case 'week':
+      return weekOf(addDays(today, offset * 7))
     case 'month':
       return range(new Date(y, m + offset, 1), new Date(y, m + offset + 1, 1))
     case 'year':
@@ -72,4 +88,14 @@ export function periodLabel(unit: Unit, start: Date, end: Date, now: Date) {
     case 'year':
       return String(start.getFullYear())
   }
+}
+
+const longDayFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' })
+const longDayWithYearFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
+
+// «Сегодня, 8 декабря», «Вчера, 7 декабря» или просто дата
+export function dayLabel(day: Date, today: Date) {
+  const diff = Math.round((today.getTime() - day.getTime()) / 86_400_000)
+  const date = (day.getFullYear() === today.getFullYear() ? longDayFormat : longDayWithYearFormat).format(day).replace(' г.', '')
+  return diff === 0 ? `Сегодня, ${date}` : diff === 1 ? `Вчера, ${date}` : date
 }
