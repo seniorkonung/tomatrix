@@ -10,6 +10,8 @@ import { allSlots, cellsOf, coverage, type Cell } from './flows'
 import { ProjectCard } from './ProjectCard'
 import { ProjectEditor } from './ProjectEditor'
 import { useProjectTabs } from './projectTabs'
+import { SleepCard } from './SleepCard'
+import { SleepSheet } from './SleepSheet'
 import { useSwipe } from './useSwipe'
 
 const unitLabels: Record<Unit, string> = { day: 'День', week: 'Неделя', month: 'Месяц', year: 'Год' }
@@ -56,6 +58,7 @@ export default function App() {
 
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [sleepDay, setSleepDay] = useState<Date | null>(null)
 
   // Корень рисуется и до загрузки данных: к нему с первой отрисовки привязан свайп
   if (!flows || !weekFlows || !projects || !tabs || !savedCategories) return <div ref={root} className="min-h-dvh" />
@@ -145,6 +148,8 @@ export default function App() {
           </span>
         </div>
 
+        {unit === 'day' && <SleepCard day={dayOf(start)} today={dayOf(now)} onOpen={() => setSleepDay(dayOf(start))} />}
+
         {listed.length > 0 && categories.length > 0 && (
           <div className="mt-4 -mb-1 flex gap-1.5 overflow-x-auto">
             <button type="button" className={tabClass(chosen.length === 0)} onClick={() => db.settings.put({ id: 'statsCategories', value: [] })}>
@@ -197,6 +202,7 @@ export default function App() {
       </div>
 
       {adding && <AddSheet today={dayOf(now)} onClose={() => setAdding(false)} />}
+      {sleepDay && <SleepSheet day={sleepDay} today={dayOf(now)} onClose={() => setSleepDay(null)} />}
       {editingId && <ProjectEditor projectId={editingId} onClose={() => setEditingId(null)} />}
       <ErrorToast />
     </>

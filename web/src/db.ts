@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { compact, layoutCounts, type Slots } from './flows'
 import { dayOf, dayStartAt, periodStart } from './periods'
+import type { Night, SleepGoal } from './sleep'
 
 export type ProjectStatus = 'active' | 'archived'
 
@@ -45,6 +46,7 @@ export type Setting =
   | { id: 'projectTabOrder'; value: string[] }
   // Категории, проекты которых показывает главный экран; null — проекты без категории, пустой список — все
   | { id: 'statsCategories'; value: (string | null)[] }
+  | { id: 'sleepGoal'; value: SleepGoal }
 
 // Цвет проекта: точка, текст и фон плашки
 export const projectColors = [
@@ -64,6 +66,7 @@ export const db = new Dexie('tomatrix') as Dexie & {
   categories: EntityTable<Category, 'id'>
   flows: EntityTable<Flow, 'id'>
   settings: EntityTable<Setting, 'id'>
+  nights: EntityTable<Night, 'id'>
 }
 
 db.version(1).stores({
@@ -177,6 +180,9 @@ db.version(8)
       project.weekGoal = null
     })
   })
+
+// Сон: ночь на каждый день подъёма
+db.version(9).stores({ nights: 'id' })
 
 // Новый проект получает цвет, который реже всего встречается у активных проектов, — соседние не сливаются
 export async function createProject(name: string, categoryId: string | null) {
